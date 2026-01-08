@@ -1,0 +1,178 @@
+/* Student-specific styles */
+.student-sidebar {
+    border-right-color: var(--student-theme);
+}
+
+.student-sidebar .sidebar-menu a.active {
+    color: var(--student-theme);
+    border-left-color: var(--student-theme);
+    background: linear-gradient(90deg, rgba(52, 152, 219, 0.1), transparent);
+}
+
+.student-stat-card {
+    background: linear-gradient(135deg, var(--student-theme), #2980b9);
+    color: white;
+}
+
+.student-stat-card i {
+    color: white;
+}
+
+.student-stat-card h3 {
+    color: white;
+}
+
+.student-stat-card p {
+    color: rgba(255,255,255,0.9);
+}
+
+.assignment-card.student {
+    border-top: 3px solid var(--student-theme);
+}
+
+.submission-info {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid #eee;
+}
+
+.submitted-badge {
+    background: #d4edda;
+    color: #155724;
+    padding: 4px 10px;
+    border-radius: 4px;
+    font-size: 0.85rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.grade-badge {
+    background: #fff3cd;
+    color: #856404;
+    padding: 4px 10px;
+    border-radius: 4px;
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+.grade-cell .grade-value {
+    font-weight: 600;
+    color: var(--student-theme);
+}
+
+.feedback-btn {
+    background: #e3f2fd;
+    color: #1565c0;
+    border: none;
+    padding: 6px 12px;
+    border-radius: 4px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.9rem;
+    transition: all 0.3s;
+}
+
+.feedback-btn:hover {
+    background: #bbdefb;
+}
+
+.no-feedback {
+    color: #999;
+    font-style: italic;
+    font-size: 0.9rem;
+}
+
+.overdue-badge {
+    background: #f8d7da;
+    color: #721c24;
+    padding: 2px 8px;
+    border-radius: 3px;
+    font-size: 0.75rem;
+    margin-left: 10px;
+}
+
+.late-warning {
+    color: #dc3545;
+    font-size: 0.9rem;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.grade-display {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    margin: 10px 0;
+}
+
+.grade-value {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--student-theme);
+}
+
+.grade-percentage {
+    background: #e3f2fd;
+    color: #1565c0;
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+.feedback-box {
+    background: #f8f9fa;
+    border-left: 4px solid var(--student-theme);
+    padding: 15px;
+    margin-top: 15px;
+    border-radius: 4px;
+}
+
+.feedback-box h5 {
+    color: var(--secondary-color);
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.submission-status {
+    display: flex;
+    gap: 15px;
+    padding: 15px;
+    border-radius: 6px;
+    margin-bottom: 15px;
+    align-items: flex-start;
+}
+
+.submission-status i {
+    font-size: 1.5rem;
+    margin-top: 2px;
+}
+
+.submission-status.success {
+    background: #d4edda;
+    color: #155724;
+}
+
+.submission-status.warning {
+    background: #fff3cd;
+    color: #856404;
+}
+
+.submission-status.info {
+    background: #d1ecf1;
+    color: #0c5460;
+}
+
+.status-content h4 {
+    margin-bottom: 5px;
+    font-weight: 600;
+}

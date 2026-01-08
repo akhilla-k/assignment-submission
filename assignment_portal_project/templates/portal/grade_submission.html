@@ -1,0 +1,230 @@
+{% extends "portal/base.html" %}
+{% load static %}
+
+{% block title %}Grade Submission - {{ submission.student.user.get_full_name }}{% endblock %}
+
+{% block content %}
+<div class="grading-container">
+    <div class="grading-header">
+        <div class="back-link">
+            <a href="{% url 'submission_list' assignment.id %}" class="btn btn-outline">
+                <i class="fas fa-arrow-left"></i> Back to Submissions
+            </a>
+        </div>
+        
+        <div class="header-content">
+            <h1><i class="fas fa-check-circle"></i> Grade Submission</h1>
+            <p class="subtitle">{{ assignment.title }} | {{ student.user.get_full_name }}</p>
+        </div>
+    </div>
+    
+    <div class="grading-grid">
+        <div class="grading-main">
+            <div class="grading-form-card">
+                <h2><i class="fas fa-edit"></i> Grade & Feedback</h2>
+                
+                <form method="POST" class="grading-form">
+                    {% csrf_token %}
+                    
+                    <div class="form-section">
+                        <h3><i class="fas fa-star"></i> Assignment Grade</h3>
+                        
+                        <div class="form-group">
+                            <label for="id_grade"><i class="fas fa-percentage"></i> Grade (0-{{ assignment.total_marks }}) *</label>
+                            {{ form.grade }}
+                            {% if form.grade.errors %}
+                            <div class="error-text">{{ form.grade.errors }}</div>
+                            {% endif %}
+                            <div class="grade-slider-container">
+                                <input type="range" min="0" max="{{ assignment.total_marks }}" value="{{ submission.grade|default:0 }}" 
+                                       class="grade-slider" id="gradeSlider">
+                                <div class="slider-labels">
+                                    <span>0</span>
+                                    <span id="currentGrade">0</span>
+                                    <span>{{ assignment.total_marks }}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="form-section">
+                        <h3><i class="fas fa-comment-dots"></i> Feedback & Comments</h3>
+                        
+                        <div class="form-group">
+                            <label for="id_feedback"><i class="fas fa-align-left"></i> Detailed Feedback</label>
+                            {{ form.feedback }}
+                            {% if form.feedback.errors %}
+                            <div class="error-text">{{ form.feedback.errors }}</div>
+                            {% endif %}
+                            <small class="form-text">Provide constructive feedback to help the student improve</small>
+                        </div>
+                        
+                        <div class="feedback-templates">
+                            <h4>Quick Feedback Templates:</h4>
+                            <div class="template-buttons">
+                                <button type="button" class="template-btn" data-template="excellent">
+                                    Excellent Work
+                                </button>
+                                <button type="button" class="template-btn" data-template="good">
+                                    Good Job
+                                </button>
+                                <button type="button" class="template-btn" data-template="improve">
+                                    Needs Improvement
+                                </button>
+                                <button type="button" class="template-btn" data-template="late">
+                                    Late Submission
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary btn-lg">
+                            <i class="fas fa-save"></i> Save Grade & Feedback
+                        </button>
+                        <a href="{% url 'submission_list' assignment.id %}" class="btn btn-outline btn-lg">
+                            <i class="fas fa-times"></i> Cancel
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+        <div class="grading-sidebar">
+            <div class="sidebar-card student-info-card">
+                <h3><i class="fas fa-user-graduate"></i> Student Information</h3>
+                <div class="student-details">
+                    <div class="student-avatar-large">
+                        <i class="fas fa-user-circle"></i>
+                    </div>
+                    <div class="student-info-details">
+                        <h4>{{ student.user.get_full_name }}</h4>
+                        <p><i class="fas fa-id-card"></i> {{ student.user.username }}</p>
+                        <p><i class="fas fa-envelope"></i> {{ student.user.email }}</p>
+                        <p><i class="fas fa-building"></i> {{ student.department.name }}</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="sidebar-card submission-info-card">
+                <h3><i class="fas fa-file-upload"></i> Submission Details</h3>
+                <ul class="details-list">
+                    <li>
+                        <i class="fas fa-calendar"></i>
+                        <div>
+                            <strong>Submitted On</strong>
+                            <p>{{ submission.submitted_at|date:"F d, Y H:i" }}</p>
+                        </div>
+                    </li>
+                    <li>
+                        <i class="fas fa-clock"></i>
+                        <div>
+                            <strong>Submission Status</strong>
+                            <p>
+                                {% if submission.is_late %}
+                                <span class="badge badge-warning">Late Submission</span>
+                                {% else %}
+                                <span class="badge badge-success">On Time</span>
+                                {% endif %}
+                            </p>
+                        </div>
+                    </li>
+                    <li>
+                        <i class="fas fa-file-download"></i>
+                        <div>
+                            <strong>Submitted File</strong>
+                            <p>
+                                <a href="{{ submission.submitted_file.url }}" class="file-link">
+                                    <i class="fas fa-download"></i> Download
+                                </a>
+                            </p>
+                        </div>
+                    </li>
+                    {% if submission.remarks %}
+                    <li>
+                        <i class="fas fa-comment"></i>
+                        <div>
+                            <strong>Student Remarks</strong>
+                            <p>{{ submission.remarks }}</p>
+                        </div>
+                    </li>
+                    {% endif %}
+                </ul>
+            </div>
+            
+            <div class="sidebar-card assignment-info-card">
+                <h3><i class="fas fa-tasks"></i> Assignment Details</h3>
+                <div class="assignment-meta-sidebar">
+                    <p><strong>Title:</strong> {{ assignment.title }}</p>
+                    <p><strong>Subject:</strong> {{ assignment.subject.name }}</p>
+                    <p><strong>Deadline:</strong> {{ assignment.deadline|date:"F d, Y H:i" }}</p>
+                    <p><strong>Total Marks:</strong> {{ assignment.total_marks }}</p>
+                </div>
+            </div>
+            
+            {% if submission.grade %}
+            <div class="sidebar-card previous-grade-card">
+                <h3><i class="fas fa-history"></i> Previous Grade</h3>
+                <div class="previous-grade">
+                    <div class="grade-circle-large">
+                        <span class="grade-value">{{ submission.grade }}</span>
+                        <span class="grade-total">/{{ assignment.total_marks }}</span>
+                    </div>
+                    <p>Graded on: {{ submission.graded_at|date:"F d, Y" }}</p>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const gradeInput = document.querySelector('#id_grade');
+    const gradeSlider = document.querySelector('#gradeSlider');
+    const currentGradeSpan = document.querySelector('#currentGrade');
+    const templateButtons = document.querySelectorAll('.template-btn');
+    const feedbackTextarea = document.querySelector('#id_feedback');
+    
+    // Sync slider with input
+    if (gradeInput && gradeSlider) {
+        // Set initial value
+        gradeSlider.value = gradeInput.value || 0;
+        currentGradeSpan.textContent = gradeSlider.value;
+        
+        // Update input when slider changes
+        gradeSlider.addEventListener('input', function() {
+            gradeInput.value = this.value;
+            currentGradeSpan.textContent = this.value;
+        });
+        
+        // Update slider when input changes
+        gradeInput.addEventListener('input', function() {
+            gradeSlider.value = this.value;
+            currentGradeSpan.textContent = this.value;
+        });
+    }
+    
+    // Feedback templates
+    const templates = {
+        excellent: "Excellent work! Your submission demonstrates a thorough understanding of the concepts. The analysis was well-structured and the conclusions were well-supported.",
+        good: "Good job overall. Your submission meets the requirements and shows understanding of key concepts. Consider providing more detailed examples in future assignments.",
+        improve: "This submission needs improvement. Please review the assignment requirements and ensure you address all points. Consider seeking clarification if needed.",
+        late: "Note: This submission was received after the deadline. While the content is acceptable, please ensure timely submissions in the future to avoid grade penalties."
+    };
+    
+    templateButtons.forEach(button => {
+        button.addEventListener('click', function() {
+            const templateType = this.dataset.template;
+            if (templates[templateType]) {
+                if (feedbackTextarea.value) {
+                    feedbackTextarea.value += '\n\n' + templates[templateType];
+                } else {
+                    feedbackTextarea.value = templates[templateType];
+                }
+            }
+        });
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,51 @@
+{% extends "portal/base.html" %}
+
+{% block title %}Complete Profile - Assignment Portal{% endblock %}
+
+{% block content %}
+<div class="auth-container">
+    <div class="auth-card register-card">
+        <div class="auth-header">
+            <h2><i class="fas fa-user-cog"></i> Complete Your Profile</h2>
+            <p>Please provide your role and department to continue.</p>
+        </div>
+
+        <form method="POST" class="auth-form">
+            {% csrf_token %}
+            {% if form.errors %}
+            <div class="alert alert-danger">
+                Please correct the errors below.
+            </div>
+            {% endif %}
+
+            <div class="form-group">
+                <label for="id_role">Role *</label>
+                {{ form.role }}
+                {% for err in form.role.errors %}
+                    <div class="field-error">{{ err }}</div>
+                {% endfor %}
+            </div>
+
+            <div class="form-group">
+                <label for="id_department">Department *</label>
+                {{ form.department }}
+                {% for err in form.department.errors %}
+                    <div class="field-error">{{ err }}</div>
+                {% endfor %}
+            </div>
+
+            <div class="form-group">
+                <label for="id_subjects">Subjects (teachers)</label>
+                {{ form.subjects }}
+                {% for err in form.subjects.errors %}
+                    <div class="field-error">{{ err }}</div>
+                {% endfor %}
+            </div>
+
+            <div class="form-group">
+                <button type="submit" class="btn btn-primary btn-block">Save Profile</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

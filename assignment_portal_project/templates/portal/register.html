@@ -1,0 +1,257 @@
+{% extends "portal/base.html" %}
+{% load static %}
+
+{% block title %}Register - Assignment Portal{% endblock %}
+
+{% block content %}
+<div class="auth-container">
+    <div class="auth-card register-card">
+        <div class="auth-header">
+            <h2><i class="fas fa-user-plus"></i> Create Account</h2>
+            <p>Join the Assignment Portal to manage your academic work</p>
+        </div>
+        
+        <form method="POST" class="auth-form">
+            {% csrf_token %}
+            
+            {% if form.errors %}
+            <div class="alert alert-danger">
+                <strong>Please correct the errors below.</strong>
+                {% if form.non_field_errors %}
+                    <ul>
+                    {% for error in form.non_field_errors %}
+                        <li>{{ error }}</li>
+                    {% endfor %}
+                    </ul>
+                {% endif %}
+            </div>
+            {% endif %}
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="id_username"><i class="fas fa-user"></i> Username *</label>
+                    {{ form.username }}
+                    {% for err in form.username.errors %}
+                        <div class="field-error">{{ err }}</div>
+                    {% endfor %}
+                    <small class="form-text">Required. 150 characters or fewer. Letters, digits and @/./+/-/_ only.</small>
+                </div>
+                
+                <div class="form-group">
+                    <label for="id_email"><i class="fas fa-envelope"></i> Email *</label>
+                    {{ form.email }}
+                    {% for err in form.email.errors %}
+                        <div class="field-error">{{ err }}</div>
+                    {% endfor %}
+                </div>
+            </div>
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="id_first_name"><i class="fas fa-id-card"></i> First Name *</label>
+                    {{ form.first_name }}
+                </div>
+                
+                <div class="form-group">
+                    <label for="id_last_name"><i class="fas fa-id-card"></i> Last Name *</label>
+                    {{ form.last_name }}
+                </div>
+            </div>
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="id_password1"><i class="fas fa-lock"></i> Password *</label>
+                    {{ form.password1 }}
+                    {% for err in form.password1.errors %}
+                        <div class="field-error">{{ err }}</div>
+                    {% endfor %}
+                    <small class="form-text">Your password must contain at least 8 characters.</small>
+                </div>
+                
+                <div class="form-group">
+                    <label for="id_password2"><i class="fas fa-lock"></i> Confirm Password *</label>
+                    {{ form.password2 }}
+                    {% for err in form.password2.errors %}
+                        <div class="field-error">{{ err }}</div>
+                    {% endfor %}
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label for="id_role"><i class="fas fa-user-tag"></i> Role *</label>
+                {{ form.role }}
+            </div>
+            
+            <div class="form-group">
+                <label for="id_department"><i class="fas fa-building"></i> Department *</label>
+                {{ form.department }}
+                {% for err in form.department.errors %}
+                    <div class="field-error">{{ err }}</div>
+                {% endfor %}
+            </div>
+            
+            <!-- Removed phone field from the registration form -->
+            
+            <div id="teacher-fields" class="hidden">
+                <div class="form-group">
+                    <label><i class="fas fa-book"></i> Subjects You Teach</label>
+                    <small class="form-text text-muted">Select one or more subjects you teach.</small>
+                    <div class="select-group">
+                        <div id="subjects-container" class="subjects-container" aria-label="Subjects You Teach"></div>
+                        {% for err in form.subjects.errors %}
+                            <div class="field-error">{{ err }}</div>
+                        {% endfor %}
+                        <small class="form-text text-muted">Select one or more subjects by checking the boxes.</small>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <button id="register-btn" type="submit" class="btn btn-primary btn-block" aria-label="Register">
+                    <i class="fas fa-user-plus"></i> Register
+                </button>
+            </div>
+            
+            <div class="auth-footer">
+                <p>Already have an account? <a href="{% url 'login' %}">Login here</a></p>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const roleField = document.querySelector('#id_role');
+    const teacherFields = document.querySelector('#teacher-fields');
+    const deptField = document.querySelector('#id_department');
+
+    // Use a multi-select that is disabled until a department is selected
+    const deptSubjects = JSON.parse('{{ dept_subjects|default:"{}"|escapejs }}');
+    const deptIdToCode = JSON.parse('{{ dept_id_map|default:"{}"|escapejs }}');
+    const selectedSubjects = JSON.parse('{{ selected_subjects_json|default:"[]"|escapejs }}');
+    const subjectsSelect = document.querySelector('#id_subjects');
+
+    function toggleTeacherFields() {
+        if (roleField.value === 'teacher') {
+            teacherFields.classList.remove('hidden');
+            populateSubjects(deptField.value);
+        } else {
+            teacherFields.classList.add('hidden');
+        }
+    }
+
+    function populateSubjects(deptId) {
+        // Clear existing UI
+        const container = document.querySelector('#subjects-container');
+        container.innerHTML = '';
+
+        if (!deptId) {
+            // Show a placeholder message
+            const placeholder = document.createElement('div');
+            placeholder.className = 'placeholder small text-muted';
+            placeholder.textContent = 'Select a department first';
+            container.appendChild(placeholder);
+            return;
+        }
+
+        // Map department id -> department code (keys in deptSubjects)
+        const deptCode = deptIdToCode[deptId];
+        const list = deptSubjects[deptCode] || [];
+
+        list.forEach(function(s) {
+            // Create a single label that wraps the subject name and checkbox for consistent alignment
+            const item = document.createElement('label');
+            item.className = 'checkbox-item';
+            item.setAttribute('for', 'subject_' + s.id);
+
+            const nameSpan = document.createElement('span');
+            nameSpan.className = 'subject-name';
+            nameSpan.textContent = s.name;
+
+            const input = document.createElement('input');
+            input.type = 'checkbox';
+            input.name = 'subjects';
+            input.value = s.id;
+            input.id = 'subject_' + s.id;
+            input.className = 'subject-checkbox';
+
+            // Preserve previous selections
+            if (selectedSubjects.indexOf(String(s.id)) !== -1 || selectedSubjects.indexOf(s.id) !== -1) {
+                input.checked = true;
+            }
+
+            // Order: text first, checkbox second (keeps text left-aligned, checkbox right-aligned)
+            item.appendChild(nameSpan);
+            item.appendChild(input);
+
+            container.appendChild(item);
+        });
+    }
+
+    // Event listeners
+    roleField.addEventListener('change', toggleTeacherFields);
+    deptField.addEventListener('change', function() {
+        if (roleField.value === 'teacher') populateSubjects(deptField.value);
+    });
+
+    // Initial setup
+    toggleTeacherFields();
+
+    // Attempt to prompt browser autofill to commit values (focus+blur) and validate on submit
+    const pwd1 = document.getElementById('id_password1');
+    const pwd2 = document.getElementById('id_password2');
+    const formEl = document.querySelector('form.auth-form');
+
+    function ensureAutofillCommitted() {
+        if (pwd1) { pwd1.focus(); pwd1.blur(); }
+        if (pwd2) { pwd2.focus(); pwd2.blur(); }
+    }
+
+    if (formEl) {
+        formEl.addEventListener('submit', function(e) {
+            // Remove previous client-side errors
+            document.querySelectorAll('.client-error').forEach(function(el){ el.remove(); });
+
+            // trigger focus/blur to encourage password managers to fill values
+            ensureAutofillCommitted();
+
+            // wait a bit longer to allow autofill to populate (some managers are slow)
+            setTimeout(function() {
+                const v1 = pwd1 && pwd1.value ? pwd1.value.trim() : '';
+                const v2 = pwd2 && pwd2.value ? pwd2.value.trim() : '';
+
+                let hasError = false;
+
+                if (!v1 || !v2) {
+                    hasError = true;
+                    const err = document.createElement('div');
+                    err.className = 'field-error client-error';
+                    err.textContent = 'Please enter and confirm your password.';
+                    if (pwd1) pwd1.insertAdjacentElement('afterend', err);
+                } else if (v1.length < 8) {
+                    hasError = true;
+                    const err = document.createElement('div');
+                    err.className = 'field-error client-error';
+                    err.textContent = 'Password must be at least 8 characters.';
+                    if (pwd1) pwd1.insertAdjacentElement('afterend', err);
+                } else if (v1 !== v2) {
+                    hasError = true;
+                    const err = document.createElement('div');
+                    err.className = 'field-error client-error';
+                    err.textContent = 'Passwords do not match.';
+                    if (pwd2) pwd2.insertAdjacentElement('afterend', err);
+                }
+
+                if (hasError) {
+                    e.preventDefault();
+                    if (pwd1 && !v1) pwd1.focus();
+                    else if (pwd1) pwd1.focus();
+                    return false;
+                }
+                // otherwise submission proceeds
+            }, 300);
+        });
+    }
+});
+</script>
+{% endblock %}

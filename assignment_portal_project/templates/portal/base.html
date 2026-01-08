@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Assignment Portal{% endblock %}</title>
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <link rel="stylesheet" href="{% static 'css/auth.css' %}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=Roboto:wght@300;400;500&display=swap" rel="stylesheet">
+</head>
+<body>
+    {% if user.is_authenticated %}
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="nav-brand">
+                <i class="fas fa-graduation-cap"></i>
+                <span>Assignment Portal</span>
+            </div>
+            <div class="nav-links">
+                {% if user.is_superuser or user.is_staff %}
+                <a href="{% url 'admin:index' %}" class="nav-link"><i class="fas fa-cog"></i> Admin</a>
+                <a href="{% url 'logout' %}" class="nav-link"><i class="fas fa-sign-out-alt"></i> Logout</a>
+                {% elif user.userprofile.role == 'student' %}
+                <a href="{% url 'student_dashboard' %}" class="nav-link"><i class="fas fa-home"></i> Dashboard</a>
+                <a href="{% url 'logout' %}" class="nav-link"><i class="fas fa-sign-out-alt"></i> Logout</a>
+                {% elif user.userprofile.role == 'teacher' %}
+                <a href="{% url 'teacher_dashboard' %}" class="nav-link"><i class="fas fa-home"></i> Dashboard</a>
+                <a href="{% url 'assignment_create' %}" class="nav-link"><i class="fas fa-plus"></i> Create Assignment</a>
+                <a href="{% url 'logout' %}" class="nav-link"><i class="fas fa-sign-out-alt"></i> Logout</a>
+                {% endif %}
+            </div>
+        </div>
+    </nav>
+
+    <!-- Sidebar -->
+    <div class="sidebar">
+        <div class="user-info">
+            <div class="user-avatar">
+                <i class="fas fa-user-circle"></i>
+            </div>
+            <div class="user-details">
+                <h4>{{ user.get_full_name|default:user.username }}</h4>
+                {% if user.is_superuser or user.is_staff %}
+                <p class="user-role">Administrator</p>
+                {% else %}
+                <p class="user-role">{{ user.userprofile.role|title }}</p>
+                <p class="user-dept">{{ user.userprofile.department.name }}</p>
+                {% endif %}
+            </div>
+        </div>
+        <div class="sidebar-menu">
+            {% if user.is_superuser or user.is_staff %}
+            <a href="{% url 'admin:index' %}" class="menu-item active">
+                <i class="fas fa-cog"></i> Admin Dashboard
+            </a>
+            {% elif user.userprofile.role == 'student' %}
+            <a href="{% url 'student_dashboard' %}" class="menu-item active">
+                <i class="fas fa-tachometer-alt"></i> Dashboard
+            </a>
+            <a href="#" class="menu-item">
+                <i class="fas fa-book"></i> My Assignments
+            </a>
+            <a href="#" class="menu-item">
+                <i class="fas fa-history"></i> Submission History
+            </a>
+            <a href="#" class="menu-item">
+                <i class="fas fa-chart-line"></i> Performance
+            </a>
+            {% elif user.userprofile.role == 'teacher' %}
+            <a href="{% url 'teacher_dashboard' %}" class="menu-item active">
+                <i class="fas fa-tachometer-alt"></i> Dashboard
+            </a>
+            <a href="{% url 'assignment_create' %}" class="menu-item">
+                <i class="fas fa-plus-circle"></i> Create Assignment
+            </a>
+            <a href="#" class="menu-item">
+                <i class="fas fa-tasks"></i> Manage Assignments
+            </a>
+            <a href="#" class="menu-item">
+                <i class="fas fa-check-circle"></i> Grade Submissions
+            </a>
+            <a href="#" class="menu-item">
+                <i class="fas fa-chart-bar"></i> Analytics
+            </a>
+            {% endif %}
+        </div>
+    </div>
+    
+    <!-- Main Content -->
+    <div class="main-content">
+    {% endif %}
+    
+        <!-- Messages -->
+        {% if messages %}
+        <div class="messages-container">
+            {% for message in messages %}
+            <div class="alert alert-{{ message.tags }}">
+                {{ message }}
+                <button class="close-btn">&times;</button>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+        
+        {% block content %}{% endblock %}
+    
+    {% if user.is_authenticated %}
+    </div>
+    {% endif %}
+    
+    <script src="{% static 'js/main.js' %}"></script>
+</body>
+</html>

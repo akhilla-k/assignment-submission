@@ -1,0 +1,263 @@
+{% extends "portal/base.html" %}
+{% load static %}
+
+{% block title %}Submissions - {{ assignment.title }}{% endblock %}
+
+{% block content %}
+<div class="submissions-container">
+    <div class="submissions-header">
+        <div class="back-link">
+            <a href="{% url 'teacher_dashboard' %}" class="btn btn-outline">
+                <i class="fas fa-arrow-left"></i> Back to Dashboard
+            </a>
+        </div>
+        
+        <div class="header-content">
+            <h1><i class="fas fa-list-check"></i> Submissions for "{{ assignment.title }}"</h1>
+            <p class="subtitle">{{ assignment.subject.name }} | {{ assignment.subject.department.name }}</p>
+        </div>
+        
+        <div class="submission-stats">
+            <div class="stat-badge total">
+                <i class="fas fa-users"></i>
+                <span>Total Students: {{ submitted_students|length|add:not_submitted_students|length }}</span>
+            </div>
+            <div class="stat-badge submitted">
+                <i class="fas fa-check"></i>
+                <span>Submitted: {{ submitted_students|length }}</span>
+            </div>
+            <div class="stat-badge missing">
+                <i class="fas fa-times"></i>
+                <span>Missing: {{ not_submitted_students|length }}</span>
+            </div>
+        </div>
+    </div>
+    
+    <div class="tabs-container">
+        <div class="tabs">
+            <button class="tab-btn active" data-tab="submitted-tab">
+                <i class="fas fa-check-circle"></i> Submitted ({{ submitted_students|length }})
+            </button>
+            <button class="tab-btn" data-tab="missing-tab">
+                <i class="fas fa-exclamation-circle"></i> Not Submitted ({{ not_submitted_students|length }})
+            </button>
+            <button class="tab-btn" data-tab="all-tab">
+                <i class="fas fa-users"></i> All Students
+            </button>
+        </div>
+        
+        <!-- Submitted Tab -->
+        <div class="tab-content active" id="submitted-tab">
+            {% if submitted_students %}
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Student Name</th>
+                            <th>Roll Number</th>
+                            <th>Submission Time</th>
+                            <th>Status</th>
+                            <th>Grade</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in submitted_students %}
+                        <tr>
+                            <td>
+                                <div class="student-info">
+                                    <div class="student-avatar">
+                                        <i class="fas fa-user-circle"></i>
+                                    </div>
+                                    <div>
+                                        <strong>{{ item.student.user.get_full_name }}</strong>
+                                        <small>{{ item.student.user.email }}</small>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>{{ item.student.user.username }}</td>
+                            <td>
+                                {{ item.submission.submitted_at|date:"M d, Y H:i" }}
+                                {% if item.is_late %}
+                                <span class="badge badge-warning">Late</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if item.submission.grade %}
+                                <span class="status-badge graded">Graded</span>
+                                {% else %}
+                                <span class="status-badge pending">Pending</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if item.submission.grade %}
+                                <div class="grade-display-small">
+                                    <span class="grade-value">{{ item.submission.grade }}</span>
+                                    <span class="grade-total">/{{ assignment.total_marks }}</span>
+                                </div>
+                                {% else %}
+                                <span class="text-muted">-</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <div class="action-buttons-small">
+                                    <a href="{{ item.submission.submitted_file.url }}" class="btn btn-sm btn-outline" title="Download">
+                                        <i class="fas fa-download"></i>
+                                    </a>
+                                    {% if not item.submission.grade %}
+                                    <a href="{% url 'grade_submission' item.submission.id %}" class="btn btn-sm btn-primary" title="Grade">
+                                        <i class="fas fa-check-circle"></i>
+                                    </a>
+                                    {% else %}
+                                    <a href="{% url 'grade_submission' item.submission.id %}" class="btn btn-sm btn-info" title="Update Grade">
+                                        <i class="fas fa-edit"></i>
+                                    </a>
+                                    {% endif %}
+                                    <a href="#" class="btn btn-sm btn-outline" title="View Details">
+                                        <i class="fas fa-eye"></i>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <i class="fas fa-inbox fa-3x"></i>
+                <h3>No Submissions Yet</h3>
+                <p>No students have submitted this assignment yet.</p>
+            </div>
+            {% endif %}
+        </div>
+        
+        <!-- Not Submitted Tab -->
+        <div class="tab-content" id="missing-tab">
+            {% if not_submitted_students %}
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Student Name</th>
+                            <th>Roll Number</th>
+                            <th>Email</th>
+                            <th>Status</th>
+                            <th>Reminder</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in not_submitted_students %}
+                        <tr>
+                            <td>
+                                <div class="student-info">
+                                    <div class="student-avatar">
+                                        <i class="fas fa-user-circle"></i>
+                                    </div>
+                                    <div>
+                                        <strong>{{ item.student.user.get_full_name }}</strong>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>{{ item.student.user.username }}</td>
+                            <td>{{ item.student.user.email }}</td>
+                            <td>
+                                {% if item.is_late %}
+                                <span class="status-badge late">Past Deadline</span>
+                                {% else %}
+                                <span class="status-badge pending">Not Submitted</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <button class="btn btn-sm btn-outline btn-reminder">
+                                    <i class="fas fa-envelope"></i> Send Reminder
+                                </button>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="empty-state success-state">
+                <i class="fas fa-check-circle fa-3x"></i>
+                <h3>All Students Have Submitted</h3>
+                <p>Great! Every student has submitted this assignment.</p>
+            </div>
+            {% endif %}
+        </div>
+        
+        <!-- All Students Tab -->
+        <div class="tab-content" id="all-tab">
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Student Name</th>
+                            <th>Roll Number</th>
+                            <th>Submission Status</th>
+                            <th>Submission Time</th>
+                            <th>Grade</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in submitted_students %}
+                        <tr class="submitted-row">
+                            <td>{{ item.student.user.get_full_name }}</td>
+                            <td>{{ item.student.user.username }}</td>
+                            <td><span class="status-badge submitted">Submitted</span></td>
+                            <td>{{ item.submission.submitted_at|date:"M d, Y H:i" }}</td>
+                            <td>
+                                {% if item.submission.grade %}
+                                {{ item.submission.grade }}/{{ assignment.total_marks }}
+                                {% else %}
+                                <span class="text-muted">-</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                        
+                        {% for item in not_submitted_students %}
+                        <tr class="missing-row">
+                            <td>{{ item.student.user.get_full_name }}</td>
+                            <td>{{ item.student.user.username }}</td>
+                            <td>
+                                {% if item.is_late %}
+                                <span class="status-badge late">Missed Deadline</span>
+                                {% else %}
+                                <span class="status-badge pending">Not Submitted</span>
+                                {% endif %}
+                            </td>
+                            <td><span class="text-muted">-</span></td>
+                            <td><span class="text-muted">-</span></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const tabButtons = document.querySelectorAll('.tab-btn');
+    const tabContents = document.querySelectorAll('.tab-content');
+    
+    tabButtons.forEach(button => {
+        button.addEventListener('click', function() {
+            // Remove active class from all buttons and contents
+            tabButtons.forEach(btn => btn.classList.remove('active'));
+            tabContents.forEach(content => content.classList.remove('active'));
+            
+            // Add active class to clicked button
+            this.classList.add('active');
+            
+            // Show corresponding content
+            const tabId = this.dataset.tab;
+            document.getElementById(tabId).classList.add('active');
+        });
+    });
+});
+</script>
+{% endblock %}

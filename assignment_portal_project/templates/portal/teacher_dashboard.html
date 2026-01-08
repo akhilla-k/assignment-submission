@@ -1,0 +1,318 @@
+{% extends "portal/base.html" %}
+{% load static %}
+
+{% block title %}Teacher Dashboard{% endblock %}
+
+{% block content %}
+<div class="dashboard-header">
+    <h1><i class="fas fa-chalkboard-teacher"></i> Teacher Dashboard</h1>
+    <p>Welcome, {{ user.get_full_name }}! Manage your assignments and student submissions.</p>
+</div>
+
+<div class="stats-container">
+    <a href="#assignments" class="stat-link" aria-label="View all assignments">
+        <div class="stat-card primary">
+            <div class="stat-icon">
+                <i class="fas fa-tasks"></i>
+            </div>
+            <div class="stat-info">
+                <h3>{{ total_assignments }}</h3>
+                <p>Total Assignments</p>
+            </div>
+        </div>
+    </a>
+    
+    <a href="#" id="pending-grading-link" class="stat-link" aria-label="View pending grading">
+        <div class="stat-card warning">
+            <div class="stat-icon">
+                <i class="fas fa-clock"></i>
+            </div>
+            <div class="stat-info">
+                <h3>{{ total_pending_grading }}</h3>
+                <p>Pending Grading</p>
+            </div>
+        </div>
+    </a>
+    
+    <a href="{% if assignments|length > 0 %}{% url 'submission_list' assignments.0.assignment.id %}{% else %}#{% endif %}" class="stat-link" aria-label="View students">
+        <div class="stat-card info">
+            <div class="stat-icon">
+                <i class="fas fa-user-graduate"></i>
+            </div>
+            <div class="stat-info">
+                <h3>{{ assignments.0.total_students|default:0 }}</h3>
+                <p>Total Students</p>
+            </div>
+        </div>
+    </a>
+    
+    <a href="#" class="stat-link" aria-label="View analytics">
+        <div class="stat-card success">
+            <div class="stat-icon">
+                <i class="fas fa-check-circle"></i>
+            </div>
+            <div class="stat-info">
+                <h3>
+                    {% with total_submissions=0 %}
+                        {% for assignment in assignments %}
+                            {% widthratio assignment.submitted_count assignment.total_students 100 as percentage %}
+                            {{ percentage|floatformat:0 }}%
+                        {% endfor %}
+                    {% endwith %}
+                </h3>
+                <p>Average Submission Rate</p>
+            </div>
+        </div>
+    </a>
+</div>
+
+<div class="action-buttons">
+    <a href="{% url 'assignment_create' %}" class="btn btn-primary btn-lg">
+        <i class="fas fa-plus-circle"></i> Create New Assignment
+    </a>
+    <a href="#" class="btn btn-outline btn-lg" id="view-analytics-link">
+        <i class="fas fa-chart-bar"></i> View Analytics
+    </a>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Find first assignment with pending grading and set the pending-grading link
+    const rows = document.querySelectorAll('.data-table tbody tr');
+    let pendingHref = null;
+    rows.forEach(function(row) {
+        if (pendingHref) return;
+        const badge = row.querySelector('.badge-info');
+        if (badge) {
+            // find the submissions button
+            const subBtn = row.querySelector('a[title="Submissions"]');
+            if (subBtn) pendingHref = subBtn.getAttribute('href');
+        }
+    });
+
+    const pendingLink = document.getElementById('pending-grading-link');
+    if (pendingHref && pendingLink) {
+        pendingLink.setAttribute('href', pendingHref);
+    } else if (pendingLink) {
+        // Fallback: link to assignments section
+        pendingLink.setAttribute('href', '#assignments');
+    }
+
+    // Wire analytics stat to the View Analytics button target
+    const analyticsLink = document.querySelector('.stat-link[aria-label="View analytics"]');
+    const viewAnalyticsBTN = document.getElementById('view-analytics-link');
+    if (analyticsLink && viewAnalyticsBTN) {
+        analyticsLink.setAttribute('href', viewAnalyticsBTN.getAttribute('href'));
+    }
+});
+</script>
+
+<div class="dashboard-section" id="assignments">
+    <div class="section-header">
+        <h2><i class="fas fa-list-alt"></i> Your Assignments</h2>
+    </div>
+    
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Title</th>
+                    <th>Subject</th>
+                    <th>Created</th>
+                    <th>Deadline</th>
+                    <th>Submissions</th>
+                    <th>Graded</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in assignments %}
+                <tr>
+                    <td><strong>{{ item.assignment.title }}</strong></td>
+                    <td>{{ item.assignment.subject.name }}</td>
+                    <td>{{ item.assignment.created_at|date:"M d, Y" }}</td>
+                    <td>
+                        {{ item.assignment.deadline|date:"M d, Y H:i" }}
+                        {% if item.assignment.is_past_deadline %}
+                        <span class="badge badge-danger">Closed</span>
+                        {% else %}
+                        <span class="badge badge-success">Open</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <div class="progress-container">
+                            <div class="progress-bar" style="width: {% widthratio item.submitted_count item.total_students 100 %}%"></div>
+                            <span>{{ item.submitted_count }}/{{ item.total_students }}</span>
+                        </div>
+                    </td>
+                    <td>
+                        <span class="{% if item.pending_grading > 0 %}text-warning{% else %}text-success{% endif %}">
+                            {{ item.graded_count }}/{{ item.submitted_count }}
+                        </span>
+                    </td>
+                    <td>
+                        {% if item.late_count > 0 %}
+                        <span class="badge badge-warning">{{ item.late_count }} late</span>
+                        {% endif %}
+                        {% if item.pending_grading > 0 %}
+                        <span class="badge badge-info">{{ item.pending_grading }} to grade</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <div class="action-buttons-small">
+                            <!-- View -->
+                            <a href="{% url 'assignment_detail' item.assignment.id %}" class="btn btn-sm btn-outline icon-button" title="View assignment" aria-label="View assignment {{ item.assignment.title }}">
+                                <i class="fas fa-eye"></i>
+                            </a>
+
+                            <!-- Edit (opens detail page with edit query) -->
+                            <a href="{% url 'assignment_detail' item.assignment.id %}?edit=1" class="btn btn-sm btn-outline icon-button" title="Edit assignment" aria-label="Edit assignment {{ item.assignment.title }}">
+                                <i class="fas fa-edit"></i>
+                            </a>
+
+                            <!-- Submissions -->
+                            <a href="{% url 'submission_list' item.assignment.id %}" class="btn btn-sm btn-primary icon-button" title="View submissions" aria-label="View submissions for {{ item.assignment.title }}">
+                                <i class="fas fa-list"></i>
+                            </a>
+
+                            <!-- Grade (only show when there are pending items) -->
+                            {% if item.pending_grading > 0 %}
+                            <a href="{% url 'submission_list' item.assignment.id %}#submitted-tab" class="btn btn-sm btn-warning icon-button" title="Grade submissions" aria-label="Grade submissions for {{ item.assignment.title }}">
+                                <i class="fas fa-check-circle"></i>
+                            </a>
+                            {% endif %}
+
+                            <!-- View pending / not submitted -->
+                            <a href="{% url 'submission_list' item.assignment.id %}#missing-tab" class="btn btn-sm btn-outline icon-button" title="View non-submitted students" aria-label="View non-submitted students for {{ item.assignment.title }}">
+                                <i class="fas fa-user-times"></i>
+                            </a>
+
+                            <!-- Download all submissions (placeholder UI) -->
+                            <button type="button" data-assignment-id="{{ item.assignment.id }}" class="btn btn-sm btn-outline icon-button download-all-btn" title="Download all submissions" aria-label="Download all submissions for {{ item.assignment.title }}">
+                                <i class="fas fa-download"></i>
+                            </button>
+
+                            <!-- Close/Reopen action removed -->
+
+                            <!-- Delete / Archive (shows confirmation modal) -->
+                            <button type="button" data-assignment-id="{{ item.assignment.id }}" data-assignment-title="{{ item.assignment.title }}" class="btn btn-sm btn-danger icon-button delete-btn" title="Delete assignment" aria-label="Delete assignment {{ item.assignment.title }}">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="8" class="text-center">
+                        <div class="empty-state">
+                            <i class="fas fa-clipboard-list fa-2x"></i>
+                            <h4>No Assignments Created Yet</h4>
+                            <p>Create your first assignment to get started.</p>
+                            <a href="{% url 'assignment_create' %}" class="btn btn-primary">Create Assignment</a>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Confirmation / info modal (UI-only) -->
+<div id="action-modal" class="modal" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="modal-overlay" tabindex="-1"></div>
+    <div class="modal-content" role="document">
+        <button class="modal-close" aria-label="Close modal">&times;</button>
+        <h3 id="modal-title">Confirm Action</h3>
+        <p id="modal-body">Are you sure you want to proceed?</p>
+        <div class="modal-actions">
+            <button type="button" class="btn btn-outline modal-cancel">Cancel</button>
+            <button type="button" class="btn btn-danger modal-confirm">Confirm</button>
+        </div>
+    </div>
+</div>
+
+<div class="dashboard-section">
+    <div class="section-header">
+        <h2><i class="fas fa-bell"></i> Recent Activity</h2>
+    </div>
+    
+    <div class="activity-list">
+        {% for item in assignments|slice:":3" %}
+        <div class="activity-item">
+            <div class="activity-icon">
+                <i class="fas fa-tasks"></i>
+            </div>
+            <div class="activity-content">
+                <h4>{{ item.assignment.title }}</h4>
+                <p>{{ item.submitted_count }} new submission(s) received</p>
+                <span class="activity-time">{{ item.assignment.created_at|timesince }} ago</span>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<script>
+// Teacher dashboard action handlers (UI-only)
+document.addEventListener('DOMContentLoaded', function() {
+    const modal = document.getElementById('action-modal');
+    const modalTitle = document.getElementById('modal-title');
+    const modalBody = document.getElementById('modal-body');
+    const modalConfirm = document.querySelector('.modal-confirm');
+    const modalCancel = document.querySelector('.modal-cancel');
+    const modalClose = document.querySelector('.modal-close');
+
+    function openModal(title, body, onConfirm) {
+        modalTitle.textContent = title;
+        modalBody.textContent = body;
+        modal.setAttribute('aria-hidden', 'false');
+        modalConfirm.onclick = function() {
+            onConfirm && onConfirm();
+            closeModal();
+        };
+        modalCancel.onclick = closeModal;
+        modalClose.onclick = closeModal;
+        modal.querySelector('.modal-overlay').onclick = closeModal;
+    }
+
+    function closeModal() {
+        modal.setAttribute('aria-hidden', 'true');
+    }
+
+    // Delete / Archive
+    document.querySelectorAll('.delete-btn').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+            const aid = this.dataset.assignmentId;
+            const title = this.dataset.assignmentTitle || 'this assignment';
+            openModal('Delete assignment', `Are you sure you want to delete "${title}"? This UI will not actually delete unless backend support exists.`, function() {
+                // UI feedback only
+                const note = document.createElement('div');
+                note.className = 'alert alert-info';
+                note.textContent = 'Delete requested for assignment id ' + aid + '. Backend action is not implemented in this UI change.';
+                document.body.prepend(note);
+                setTimeout(() => note.remove(), 5000);
+            });
+        });
+    });
+
+    // Close/Reopen handler removed (feature not present)
+
+    // Download all submissions (UI-only)
+    document.querySelectorAll('.download-all-btn').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+            const aid = this.dataset.assignmentId;
+            openModal('Download submissions', 'Download all submissions for assignment id ' + aid + ' (UI-only).', function() {
+                const note = document.createElement('div');
+                note.className = 'alert alert-info';
+                note.textContent = 'Download requested for assignment id ' + aid + '. Backend support needed to generate archive.';
+                document.body.prepend(note);
+                setTimeout(() => note.remove(), 5000);
+            });
+        });
+    });
+});
+</script>
+
+{% endblock %}

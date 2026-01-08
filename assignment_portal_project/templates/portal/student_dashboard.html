@@ -1,0 +1,145 @@
+{% extends "portal/base.html" %}
+{% load static %}
+
+{% block title %}Student Dashboard{% endblock %}
+
+{% block content %}
+<div class="dashboard-header">
+    <h1><i class="fas fa-graduation-cap"></i> Student Dashboard</h1>
+    <p>Welcome back, {{ user.get_full_name }}! Here's your assignment overview.</p>
+</div>
+
+<div class="stats-container">
+    <div class="stat-card pending">
+        <div class="stat-icon">
+            <i class="fas fa-clock"></i>
+        </div>
+        <div class="stat-info">
+            <h3>{{ pending_count }}</h3>
+            <p>Pending Assignments</p>
+        </div>
+    </div>
+    
+    <div class="stat-card submitted">
+        <div class="stat-icon">
+            <i class="fas fa-check-circle"></i>
+        </div>
+        <div class="stat-info">
+            <h3>{{ submitted_count }}</h3>
+            <p>Submitted</p>
+        </div>
+    </div>
+    
+    <div class="stat-card late">
+        <div class="stat-icon">
+            <i class="fas fa-exclamation-triangle"></i>
+        </div>
+        <div class="stat-info">
+            <h3>{{ late_count }}</h3>
+            <p>Late Submissions</p>
+        </div>
+    </div>
+    
+    <div class="stat-card department">
+        <div class="stat-icon">
+            <i class="fas fa-building"></i>
+        </div>
+        <div class="stat-info">
+            <h3>{{ user.userprofile.department.code }}</h3>
+            <p>Department</p>
+        </div>
+    </div>
+</div>
+
+<div class="dashboard-section">
+    <div class="section-header">
+        <h2><i class="fas fa-tasks"></i> Your Assignments</h2>
+        <div class="filter-options">
+            <button class="filter-btn active" data-filter="all">All</button>
+            <button class="filter-btn" data-filter="pending">Pending</button>
+            <button class="filter-btn" data-filter="submitted">Submitted</button>
+            <button class="filter-btn" data-filter="graded">Graded</button>
+        </div>
+    </div>
+    
+    <div class="assignments-grid">
+        {% for item in assignments %}
+        <div class="assignment-card {{ item.is_submitted|yesno:'submitted,pending' }} {{ item.is_late|yesno:'late,' }} {{ item.submission.grade|yesno:'graded,' }}">
+            <div class="assignment-header">
+                <h3>{{ item.assignment.title }}</h3>
+                <span class="status-badge {{ item.is_submitted|yesno:'submitted,pending' }}">
+                    {{ item.is_submitted|yesno:'Submitted,Pending' }}
+                </span>
+            </div>
+            
+            <div class="assignment-info">
+                <p><i class="fas fa-book"></i> {{ item.assignment.subject.name }}</p>
+                <p><i class="fas fa-chalkboard-teacher"></i> {{ item.assignment.teacher.user.get_full_name }}</p>
+                <p><i class="fas fa-calendar-alt"></i> Deadline: {{ item.assignment.deadline|date:"M d, Y H:i" }}</p>
+                
+                {% if item.is_submitted %}
+                <p><i class="fas fa-paper-plane"></i> Submitted: {{ item.submission.submitted_at|date:"M d, Y H:i" }}</p>
+                {% if item.submission.grade %}
+                <p><i class="fas fa-star"></i> Grade: {{ item.submission.grade }}/{{ item.assignment.total_marks }}</p>
+                {% endif %}
+                {% endif %}
+            </div>
+            
+            <div class="assignment-actions">
+                <a href="{% url 'assignment_detail' item.assignment.id %}" class="btn btn-outline">
+                    <i class="fas fa-eye"></i> View Details
+                </a>
+                
+                {% if not item.is_submitted %}
+                <a href="{% url 'submit_assignment' item.assignment.id %}" class="btn btn-primary">
+                    <i class="fas fa-upload"></i> Submit
+                </a>
+                {% endif %}
+                
+                {% if item.is_late %}
+                <span class="late-badge"><i class="fas fa-exclamation-triangle"></i> Late</span>
+                {% endif %}
+            </div>
+        </div>
+        {% empty %}
+        <div class="empty-state">
+            <i class="fas fa-clipboard-list fa-3x"></i>
+            <h3>No Assignments Yet</h3>
+            <p>You don't have any assignments assigned to you at the moment.</p>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const filterButtons = document.querySelectorAll('.filter-btn');
+    const assignmentCards = document.querySelectorAll('.assignment-card');
+    
+    filterButtons.forEach(button => {
+        button.addEventListener('click', function() {
+            // Update active button
+            filterButtons.forEach(btn => btn.classList.remove('active'));
+            this.classList.add('active');
+            
+            const filter = this.dataset.filter;
+            
+            // Filter cards
+            assignmentCards.forEach(card => {
+                if (filter === 'all') {
+                    card.style.display = 'block';
+                } else if (filter === 'pending' && card.classList.contains('pending')) {
+                    card.style.display = 'block';
+                } else if (filter === 'submitted' && card.classList.contains('submitted')) {
+                    card.style.display = 'block';
+                } else if (filter === 'graded' && card.classList.contains('graded')) {
+                    card.style.display = 'block';
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+        });
+    });
+});
+</script>
+{% endblock %}
